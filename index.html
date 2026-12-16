@@ -197,6 +197,7 @@ dl.grille dd{margin:2px 0 0;overflow-wrap:anywhere}
     <div class="filtres">
       <input type="search" id="f-texte" placeholder="Rechercher : nom, téléphone, email, code BS-…">
       <select id="f-poste"><option value="">Tous les postes</option></select>
+      <select id="f-type"><option value="">Emploi et stage</option><option value="Emploi">Emploi</option><option value="Stage">Stage académique</option></select>
       <select id="f-source"><option value="">Toutes les sources</option><option>Site web</option><option>Airtable (import)</option><option>Google Forms</option><option>Autre</option></select>
       <span class="espace"></span>
       <button class="btn sec" id="b-export">Exporter (CSV)</button>
@@ -204,7 +205,7 @@ dl.grille dd{margin:2px 0 0;overflow-wrap:anywhere}
     </div>
     <div class="tableau">
       <table>
-        <thead><tr><th>Candidat</th><th>Poste</th><th>Statut</th><th class="col-sec">Reçue le</th><th class="col-sec">Note</th></tr></thead>
+        <thead><tr><th>Candidat</th><th>Poste / stage</th><th>Statut</th><th class="col-sec">Reçue le</th><th class="col-sec">Note</th></tr></thead>
         <tbody id="liste"></tbody>
       </table>
       <div class="pied-tableau"><span id="total"></span><span><button class="btn lien" id="b-prec">← Précédent</button> &nbsp; <button class="btn lien" id="b-suiv">Suivant →</button></span></div>
@@ -292,7 +293,8 @@ async function demarrer() {
 
 /* ================= Liste ================= */
 function requeteFiltree(q) {
-  const t = $("#f-texte").value.trim(); const poste = $("#f-poste").value; const source = $("#f-source").value;
+  const t = $("#f-texte").value.trim(); const poste = $("#f-poste").value; const source = $("#f-source").value; const type = $("#f-type").value;
+  if (type) q = q.eq("type", type);
   if (etat.statut) q = q.eq("statut", etat.statut);
   if (poste) q = q.eq("poste", poste);
   if (source) q = q.eq("source", source);
@@ -327,7 +329,7 @@ async function chargerListe() {
 }
 let minuterie;
 $("#f-texte").addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => { etat.page = 0; chargerListe(); }, 300); });
-$("#f-poste").onchange = $("#f-source").onchange = () => { etat.page = 0; chargerListe(); };
+$("#f-poste").onchange = $("#f-source").onchange = $("#f-type").onchange = () => { etat.page = 0; chargerListe(); };
 $("#b-prec").onclick = () => { etat.page--; chargerListe(); };
 $("#b-suiv").onclick = () => { etat.page++; chargerListe(); };
 $("#b-actualiser").onclick = () => { chargerCompteurs(); chargerListe(); };
@@ -352,6 +354,10 @@ const LIBELLES_REPONSES = {
   q_mc_portefeuille: "Manager Crédit — Pilotage de la qualité d'un portefeuille (PAR, recouvrement)",
   q_mc_croissance: "Manager Crédit — Augmenter les décaissements sans dégrader la qualité",
   q_mc_outils: "Manager Crédit — Outils de suivi et de reporting",
+  faculte: "Faculté", type_stage: "Type de stage", departement_souhaite: "Département souhaité (choix 1)", departement_souhaite_2: "Département souhaité (choix 2)",
+  date_debut: "Date de début souhaitée", duree: "Durée", disponibilite: "Disponibilité", sujet_memoire: "Sujet de mémoire",
+  attentes: "Qu'attendez-vous de ce stage ?", pourquoi_bwat_sekrem: "Pourquoi Bwat Sekrèm ?", experience_associative: "Expérience de terrain ou associative",
+  experience_vente: "Expérience de vente", experience_objectifs: "Suivi d'objectifs ou de résultats", interet_credit: "Intérêt pour le crédit",
 };
 async function urlSignee(path) { if (!path) return null; const { data } = await sb.storage.from("candidatures").createSignedUrl(path, 3600); return data?.signedUrl || null; }
 function fermerFiche() { $("#fiche").classList.add("cache"); $("#voile").classList.add("cache"); document.body.style.overflow = ""; }
