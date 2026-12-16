@@ -87,6 +87,12 @@ td .sous{font-size:12.5px;color:var(--doux)}
 .st-Présélection{background:#FFF4DB;color:#8A6A00}
 .st-Entretien{background:#FDEBD9;color:#9A5410}
 .st-Test{background:#EFE9F8;color:var(--violet)}
+.st-Complément.demandé,.st-Complément{background:#E6F3F5;color:#0E6B78}
+.email-ligne{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--ligne);font-size:14px}
+.email-ligne:last-child{border-bottom:0}
+.em-statut{font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.em-en_attente{background:#FFF4DB;color:#8A6A00}.em-envoye{background:#E3F3D8;color:#3A7516}.em-annule{background:#ECEFF1;color:var(--doux)}.em-echec{background:#F8E1DE;color:var(--rouge)}.em-envoi_en_cours{background:#E6F0F7;color:var(--bleu)}
+.avis-email{font-size:13.5px;color:#0E6B78;background:#E6F3F5;border-radius:8px;padding:9px 12px;margin-top:4px}
 .st-Retenue{background:#E3F3D8;color:#3A7516}
 .st-Embauchée{background:var(--vert);color:#fff}
 .st-Refusée{background:#F8E1DE;color:var(--rouge)}
@@ -216,9 +222,11 @@ const SUPABASE_URL = "https://uyiiikglsxyaeklwseqx.supabase.co";
 const SUPABASE_CLE = "sb_publishable_S4KU2-DhQm5nmvvlxFvTiQ_-DPSHYZ2";   // clé publique (sans danger : l'accès est protégé par la connexion et les règles RLS)
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_CLE, { auth: { persistSession: true, detectSessionInUrl: true } });
 
-const STATUTS = ["Nouvelle","Présélection","Entretien","Test","Retenue","Refusée","Embauchée","Désistement","Archivée"];
+const STATUTS = ["Nouvelle","Présélection","Complément demandé","Entretien","Test","Retenue","Refusée","Embauchée","Désistement","Archivée"];
 const ROLES = { rh_admin: "Administrateur RH", rh_membre: "Équipe RH", direction: "Direction (lecture)" };
 const PAR_PAGE = 50;
+const NOMS_EMAILS = { reception: "Candidature reçue", preselection: "Présélection", entretien: "Invitation à un entretien", complement: "Précision demandée", refus: "Réponse négative", retenue: "Félicitations — retenu(e)" };
+const EMAIL_PAR_STATUT = { "Présélection": "preselection", "Complément demandé": "complement", "Refusée": "refus", "Retenue": "retenue", "Embauchée": "retenue" };
 const etat = { moi: null, postes: [], equipe: [], statut: "", page: 0, total: 0, lignes: [] };
 
 const $ = s => document.querySelector(s);
@@ -308,7 +316,7 @@ async function chargerListe() {
     <tr data-id="${r.id}">
       <td><div class="nom">${esc(r.nom_complet)}</div><div class="sous">${esc(r.code_reference || "")}${r.telephone ? " · " + esc(r.telephone) : ""}</div></td>
       <td>${esc(r.poste || "—")}${r.specialite ? `<div class="sous">${esc(r.specialite)}</div>` : ""}</td>
-      <td><span class="badge st-${esc(r.statut)}">${esc(r.statut)}</span></td>
+      <td><span class="badge st-${esc(r.statut.split(" ")[0])}">${esc(r.statut)}</span></td>
       <td class="col-sec">${dateFr(r.soumis_le)}<div class="sous">${esc(r.source)}</div></td>
       <td class="col-sec etoiles">${r.note_globale ? etoiles(r.note_globale) : ""}</td>
     </tr>`).join("") : `<tr><td colspan="5" class="vide">Aucune candidature ne correspond à ces critères.</td></tr>`;
@@ -352,11 +360,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") fermerFiche(
 
 async function ouvrirFiche(id) {
   const f = $("#fiche"); f.innerHTML = '<div class="vide">Chargement…</div>'; f.classList.remove("cache"); $("#voile").classList.remove("cache"); document.body.style.overflow = "hidden";
-  const [c, h, en, docs] = await Promise.all([
+  const [c, h, en, docs, em] = await Promise.all([
     sb.from("candidatures").select("*, postes(titre)").eq("id", id).single(),
     sb.from("candidature_historique").select("*").eq("candidature_id", id).order("cree_le", { ascending: false }),
     sb.from("entretiens").select("*").eq("candidature_id", id).order("date_heure", { ascending: false }),
     sb.from("candidature_documents").select("*").eq("candidature_id", id).order("cree_le"),
+    sb.from("emails_candidats").select("id, modele, statut, envoyer_apres, envoye_le, erreur").eq("candidature_id", id).order("cree_le", { ascending: false }),
   ]);
   if (c.error) return erreur(c.error);
   const x = c.data; const poste = x.postes?.titre || x.poste_libelle || "—";
@@ -375,7 +384,7 @@ async function ouvrirFiche(id) {
       <h2>${esc(x.nom_complet)}</h2>
       <div class="meta">${esc(poste)}${x.specialite ? " · " + esc(x.specialite) : ""}</div>
       <div class="meta">${esc(x.code_reference || "")} · reçue le ${dateFr(x.soumis_le, true)} · ${esc(x.source)}</div>
-      <div style="margin-top:8px"><span class="badge st-${esc(x.statut)}">${esc(x.statut)}</span></div>
+      <div style="margin-top:8px"><span class="badge st-${esc(x.statut.split(" ")[0])}">${esc(x.statut)}</span></div>
     </div>
     <button class="fermer" aria-label="Fermer">×</button>
   </div>
@@ -387,6 +396,8 @@ async function ouvrirFiche(id) {
         <label class="champ">Statut<select id="s-statut">${STATUTS.map(s => `<option ${s === x.statut ? "selected" : ""}>${s}</option>`).join("")}</select></label>
         <label class="champ">Responsable<select id="s-resp"><option value="">—</option>${etat.equipe.map(u => `<option value="${u.user_id}" ${u.user_id === x.responsable ? "selected" : ""}>${esc(u.nom_complet)}</option>`).join("")}</select></label>
         <div class="champ" style="font-size:13px;color:var(--doux);font-weight:500">Note globale<div class="note-choix" id="s-note">${[1,2,3,4,5].map(i => `<button type="button" data-n="${i}" class="${x.note_globale >= i ? "on" : ""}" aria-label="${i} sur 5">★</button>`).join("")}</div></div>
+        <label class="champ large ${x.statut === "Complément demandé" ? "" : "cache"}" id="bloc-question">Question pour le candidat (elle sera envoyée par email)<textarea id="s-question" rows="2" placeholder="Ex. : Pouvez-vous préciser votre expérience en microfinance ?">${esc(x.question_complement || "")}</textarea></label>
+        <div class="large avis-email cache" id="avis-email"></div>
         <label class="champ large">Commentaire pour l'historique (facultatif)<input id="s-comm" placeholder="Ex. : appelé le 16/12, entretien fixé"></label>
         <label class="champ large">Notes internes (visibles seulement par l'équipe RH)<textarea id="s-notes" rows="3">${esc(x.commentaire_interne || "")}</textarea></label>
       </div>
@@ -444,7 +455,16 @@ async function ouvrirFiche(id) {
           <label class="champ large">Intervenants<input id="n-inter" placeholder="Noms des personnes qui font l'entretien"></label>
         </div>
         <button class="btn sec" id="n-ajout">Planifier l'entretien</button>
+        <div class="avis-email" style="margin-top:10px">📧 ${x.email ? `L'invitation partira automatiquement à ${esc(x.email)}, 2 minutes après la planification (date, heure, lieu).` : "Pas d'adresse email : le candidat ne recevra pas l'invitation par email."}</div>
       </div>
+    </div>
+
+    <div class="bloc">
+      <h3>Emails au candidat</h3>
+      ${x.email ? "" : '<p style="color:var(--rouge);margin:0 0 8px;font-size:14px">Ce candidat n\'a pas d\'adresse email : aucun email ne peut lui être envoyé.</p>'}
+      <div id="liste-emails">${(em.data || []).map(e => `
+        <div class="email-ligne"><div><strong>${esc(NOMS_EMAILS[e.modele] || e.modele)}</strong><div style="font-size:12.5px;color:var(--doux)">${e.statut === "envoye" ? "Envoyé le " + dateFr(e.envoye_le, true) : e.statut === "en_attente" ? "Départ prévu " + dateFr(e.envoyer_apres, true) : e.statut === "annule" ? "Annulé" + (e.erreur ? " — " + esc(e.erreur) : "") : e.statut === "echec" ? "Échec — " + esc(e.erreur || "") : "Envoi en cours…"}</div></div>
+        <div style="display:flex;gap:8px;align-items:center"><span class="em-statut em-${e.statut}">${({en_attente:"En attente",envoi_en_cours:"En cours",envoye:"Envoyé",annule:"Annulé",echec:"Échec"})[e.statut]}</span>${e.statut === "en_attente" ? `<button class="btn sec ecriture em-annuler" data-id="${e.id}" style="padding:6px 10px">Annuler l'envoi</button>` : ""}</div></div>`).join("") || '<p style="color:var(--doux);margin:0">Aucun email pour le moment.</p>'}</div>
     </div>
 
     <div class="bloc">
@@ -460,9 +480,29 @@ async function ouvrirFiche(id) {
   let note = x.note_globale || null;
   f.querySelectorAll("#s-note button").forEach(b => b.onclick = () => { note = Number(b.dataset.n) === note ? null : Number(b.dataset.n); f.querySelectorAll("#s-note button").forEach(z => z.classList.toggle("on", note && Number(z.dataset.n) <= note)); });
 
+  const selStatut = f.querySelector("#s-statut");
+  function majAvis() {
+    if (!selStatut) return;
+    const st = selStatut.value, m = EMAIL_PAR_STATUT[st];
+    f.querySelector("#bloc-question").classList.toggle("cache", st !== "Complément demandé");
+    const av = f.querySelector("#avis-email");
+    if (st !== x.statut && m && x.email) { av.textContent = `📧 L'email « ${NOMS_EMAILS[m]} » partira automatiquement à ${x.email}, 2 minutes après l'enregistrement. Vous pourrez l'annuler pendant ce délai.`; av.classList.remove("cache"); }
+    else if (st !== x.statut && m && !x.email) { av.textContent = "⚠️ Pas d'adresse email : le candidat ne sera pas prévenu par email."; av.classList.remove("cache"); }
+    else av.classList.add("cache");
+  }
+  if (selStatut) { selStatut.onchange = majAvis; majAvis(); }
+  f.querySelectorAll(".em-annuler").forEach(b => b.onclick = async () => {
+    const { error } = await sb.from("emails_candidats").update({ statut: "annule", erreur: "Annulé par " + (etat.moi?.nom_complet || "l'équipe RH"), annule_par: etat.moi?.user_id }).eq("id", b.dataset.id).eq("statut", "en_attente");
+    if (error) return erreur(error); toast("Envoi annulé"); ouvrirFiche(x.id);
+  });
+
   async function enregistrer(statutForce) {
     const statut = statutForce || $("#s-statut").value; const comm = $("#s-comm").value.trim();
-    const { error } = await sb.from("candidatures").update({ statut, responsable: $("#s-resp").value || null, note_globale: note, commentaire_interne: $("#s-notes").value.trim() || null }).eq("id", x.id);
+    const question = (f.querySelector("#s-question")?.value || "").trim();
+    if (statut === "Complément demandé" && !question) { f.querySelector("#s-question").focus(); return toast("Écrivez la question à poser au candidat."); }
+    const maj = { statut, responsable: $("#s-resp").value || null, note_globale: note, commentaire_interne: $("#s-notes").value.trim() || null };
+    if (statut === "Complément demandé") maj.question_complement = question;
+    const { error } = await sb.from("candidatures").update(maj).eq("id", x.id);
     if (error) return erreur(error);
     if (comm) { const r = await sb.from("candidature_historique").insert({ candidature_id: x.id, commentaire: comm }); if (r.error) return erreur(r.error); }
     toast("Enregistré"); chargerCompteurs(); chargerListe(); ouvrirFiche(x.id);
@@ -476,7 +516,7 @@ async function ouvrirFiche(id) {
     const { error } = await sb.from("entretiens").insert({ candidature_id: x.id, date_heure: new Date(d).toISOString(), lieu: $("#n-lieu").value.trim() || null, intervenants: $("#n-inter").value.trim() || null });
     if (error) return erreur(error);
     if (x.statut === "Nouvelle" || x.statut === "Présélection") await sb.from("candidatures").update({ statut: "Entretien" }).eq("id", x.id);
-    toast("Entretien planifié"); chargerCompteurs(); chargerListe(); ouvrirFiche(x.id);
+    toast(x.email ? "Entretien planifié — invitation envoyée dans 2 minutes" : "Entretien planifié"); chargerCompteurs(); chargerListe(); ouvrirFiche(x.id);
   };
   f.querySelectorAll(".entretien").forEach(div => {
     const b = div.querySelector(".e-enreg"); if (!b) return;
