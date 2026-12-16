@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Recrutement — Bwat Sekrèm RH</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fff'/%3E%3Cpath d='M17 12h12a10 10 0 0 1 0 0v0a8 8 0 0 1-8 8h-4z' fill='%2363B32E'/%3E%3Cpath fill-rule='evenodd' d='M14 26h26a12 12 0 0 1 12 12v2a14 14 0 0 1-14 14H26a12 12 0 0 1-12-12zm10 8v6a4 4 0 0 0 4 4h8a6 6 0 0 0 6-6v-1a3 3 0 0 0-3-3z' fill='%23094368'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bleu:#094368; --bleu-f:#062A3F; --bleu-m:#003D5C; --vert:#63B32E; --vert-f:#4E9322;
+  --fond:#F4F7F6; --carte:#FFFFFF; --texte:#14232D; --doux:#5B6B75; --ligne:#DDE5E8;
+  --rouge:#C0392B; --orange:#D9822B; --jaune:#C9A227; --violet:#6B4FA0;
+  --r:10px; --ombre:0 1px 3px rgba(6,42,63,.08),0 4px 16px rgba(6,42,63,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fond);color:var(--texte);font-family:Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--bleu)}
+.cache{display:none!important}
+
+/* ---------- Connexion ---------- */
+#ecran-connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--bleu-m),var(--bleu-f))}
+.boite{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:36px 32px;width:100%;max-width:400px}
+.boite{padding:0;overflow:hidden}
+.boite .logo{background:var(--bleu-m);padding:22px 32px;display:flex;align-items:center}
+.boite .logo img{height:44px;width:auto;display:block}
+.boite form{padding:26px 32px 30px}
+.boite h1{font-size:20px;margin:0 0 4px}
+.boite p.sous{margin:0 0 22px;color:var(--doux);font-size:14px}
+label.champ{display:block;margin-bottom:14px;font-size:13px;font-weight:500;color:var(--doux)}
+label.champ input,label.champ select,label.champ textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--ligne);border-radius:8px;background:#fff;color:var(--texte)}
+label.champ input:focus,label.champ select:focus,label.champ textarea:focus,.filtres input:focus,.filtres select:focus{outline:2px solid var(--vert);outline-offset:0;border-color:var(--vert)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer;background:var(--vert);color:var(--bleu-f);text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--vert-f);color:#fff}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sec{background:#fff;color:var(--bleu);border:1px solid var(--ligne)}
+.btn.sec:hover{background:var(--fond);color:var(--bleu)}
+.btn.lien{background:none;color:var(--bleu);padding:6px 0;font-weight:500}
+.btn.lien:hover{text-decoration:underline;color:var(--bleu)}
+.btn.plein{width:100%}
+.msg{font-size:14px;margin:10px 0 0;min-height:20px}
+.msg.err{color:var(--rouge)} .msg.ok{color:var(--vert-f)}
+
+/* ---------- En-tête ---------- */
+header.barre{position:sticky;top:0;z-index:20;background:var(--bleu-m);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;height:60px}
+header .marque{display:flex;align-items:center;gap:14px;font-weight:600}
+header .titre-app{border-left:1px solid rgba(255,255,255,.3);padding-left:14px}
+header .marque small{display:block;font-weight:400;opacity:.75;font-size:12px}
+header .moi{display:flex;align-items:center;gap:12px;font-size:13px}
+header .moi .role{background:rgba(255,255,255,.14);padding:3px 8px;border-radius:20px}
+header .btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);padding:7px 12px}
+header .btn.sec:hover{background:rgba(255,255,255,.1)}
+
+main{max-width:1280px;margin:0 auto;padding:24px}
+
+/* ---------- Compteurs ---------- */
+.compteurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.compteur{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);padding:14px 16px;cursor:pointer;border:2px solid transparent;text-align:left}
+.compteur:hover{border-color:var(--ligne)}
+.compteur.actif{border-color:var(--vert)}
+.compteur .n{font-size:26px;font-weight:700;line-height:1.1}
+.compteur .l{font-size:13px;color:var(--doux)}
+
+/* ---------- Filtres ---------- */
+.filtres{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.filtres input,.filtres select{padding:9px 12px;border:1px solid var(--ligne);border-radius:8px;background:#fff}
+.filtres input[type=search]{flex:1 1 260px;min-width:200px}
+.filtres .espace{flex:1}
+
+/* ---------- Tableau ---------- */
+.tableau{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--ligne);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--doux);font-weight:600;background:#FAFCFC}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#F7FAF9}
+td .nom{font-weight:600}
+td .sous{font-size:12.5px;color:var(--doux)}
+.vide{padding:40px;text-align:center;color:var(--doux)}
+.pied-tableau{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:13px;color:var(--doux)}
+
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
+.st-Nouvelle{background:#E6F0F7;color:var(--bleu)}
+.st-Présélection{background:#FFF4DB;color:#8A6A00}
+.st-Entretien{background:#FDEBD9;color:#9A5410}
+.st-Test{background:#EFE9F8;color:var(--violet)}
+.st-Retenue{background:#E3F3D8;color:#3A7516}
+.st-Embauchée{background:var(--vert);color:#fff}
+.st-Refusée{background:#F8E1DE;color:var(--rouge)}
+.st-Désistement,.st-Archivée{background:#ECEFF1;color:var(--doux)}
+.etoiles{color:var(--jaune);letter-spacing:1px}
+
+/* ---------- Fiche (panneau latéral) ---------- */
+#voile{position:fixed;inset:0;background:rgba(6,42,63,.45);z-index:30}
+#fiche{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:var(--fond);z-index:31;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+.fiche-tete{background:var(--bleu-m);color:#fff;padding:20px 24px;display:flex;gap:18px;align-items:flex-start;position:sticky;top:0;z-index:2}
+.fiche-tete .photo{width:84px;height:84px;border-radius:12px;background:rgba(255,255,255,.12);flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+.fiche-tete .photo img{width:100%;height:100%;object-fit:cover}
+.fiche-tete h2{margin:0 0 4px;font-size:21px}
+.fiche-tete .meta{font-size:13px;opacity:.85}
+.fiche-tete .fermer{margin-left:auto;background:none;border:0;color:#fff;font-size:26px;cursor:pointer;line-height:1;padding:0 4px}
+.fiche-corps{padding:20px 24px 60px}
+.bloc{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);padding:18px 20px;margin-bottom:16px}
+.bloc h3{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--bleu)}
+dl.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 20px;margin:0}
+dl.grille div{min-width:0}
+dl.grille dt{font-size:12px;color:var(--doux)}
+dl.grille dd{margin:2px 0 0;overflow-wrap:anywhere}
+.qr{margin:0 0 14px}
+.qr .q{font-size:13px;color:var(--doux);margin-bottom:3px}
+.qr .r{white-space:pre-wrap}
+.actions-suivi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions-suivi .large{grid-column:1/-1}
+.note-choix button{background:none;border:0;font-size:24px;cursor:pointer;color:#D5DADD;padding:0 2px}
+.note-choix button.on{color:var(--jaune)}
+.liens{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.chrono{list-style:none;margin:0;padding:0}
+.chrono li{padding:8px 0 8px 18px;border-left:2px solid var(--ligne);position:relative;font-size:14px}
+.chrono li::before{content:"";position:absolute;left:-6px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--vert)}
+.chrono .date{font-size:12px;color:var(--doux)}
+.entretien{border:1px solid var(--ligne);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.entretien .ligne1{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--bleu-f);color:#fff;padding:11px 18px;border-radius:8px;z-index:50;box-shadow:var(--ombre);font-size:14px}
+.lecture-seule .ecriture{display:none!important}
+
+@media (max-width:760px){
+  header.barre{padding:0 14px}
+  header .moi .nom-moi,header .moi .role,header .titre-app small{display:none}
+  header .marque img{height:28px!important}
+  .compteurs{display:flex;overflow-x:auto;gap:8px;margin:0 -14px 14px;padding:2px 14px 6px;scroll-snap-type:x mandatory}
+  .compteur{flex:0 0 auto;padding:8px 12px;scroll-snap-align:start}
+  .compteur .n{font-size:19px}
+  .filtres select,.filtres .btn{flex:1 1 45%}
+  .filtres .espace{display:none}
+  .boite form{padding:22px 22px 26px}
+  main{padding:14px}
+  .col-sec{display:none}
+  th,td{padding:10px}
+  .fiche-tete{padding:16px}
+  .fiche-corps{padding:14px 14px 60px}
+  .actions-suivi{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= CONNEXION ================= -->
+<section id="ecran-connexion">
+  <div class="boite">
+    <div class="logo"><img src="https://horizons-cdn.hostinger.com/8c4b45f0-2dfc-4340-8777-6c5a0f5cff01/9b296d4800aea4c77f31c8026fd14df0.png" alt="Bwat Sekrèm" height="44"></div>
+
+    <form id="f-connexion">
+      <h1>Recrutement</h1>
+      <p class="sous">Espace réservé à l'équipe RH.</p>
+      <label class="champ">Email<input type="email" id="c-email" autocomplete="username" required></label>
+      <label class="champ">Mot de passe<input type="password" id="c-mdp" autocomplete="current-password" required></label>
+      <button class="btn plein" type="submit">Se connecter</button>
+      <button class="btn lien" type="button" id="b-oubli">Mot de passe oublié ?</button>
+      <p class="msg" id="m-connexion"></p>
+    </form>
+
+    <form id="f-nouveau-mdp" class="cache">
+      <h1>Choisir un mot de passe</h1>
+      <p class="sous">Au moins 10 caractères. Gardez-le dans un gestionnaire de mots de passe.</p>
+      <label class="champ">Nouveau mot de passe<input type="password" id="n-mdp" autocomplete="new-password" minlength="10" required></label>
+      <label class="champ">Confirmer<input type="password" id="n-mdp2" autocomplete="new-password" minlength="10" required></label>
+      <button class="btn plein" type="submit">Enregistrer</button>
+      <p class="msg" id="m-nouveau"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ================= APPLICATION ================= -->
+<section id="ecran-app" class="cache">
+  <header class="barre">
+    <div class="marque">
+      <img src="https://horizons-cdn.hostinger.com/8c4b45f0-2dfc-4340-8777-6c5a0f5cff01/9b296d4800aea4c77f31c8026fd14df0.png" alt="Bwat Sekrèm" height="34" style="display:block;height:34px;width:auto">
+      <div class="titre-app">Recrutement<small>Espace RH</small></div>
+    </div>
+    <div class="moi">
+      <span class="nom-moi" id="moi-nom"></span><span class="role" id="moi-role"></span>
+      <button class="btn sec" id="b-deco">Déconnexion</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="compteurs" id="compteurs"></div>
+    <div class="filtres">
+      <input type="search" id="f-texte" placeholder="Rechercher : nom, téléphone, email, code BS-…">
+      <select id="f-poste"><option value="">Tous les postes</option></select>
+      <select id="f-source"><option value="">Toutes les sources</option><option>Site web</option><option>Airtable (import)</option><option>Google Forms</option><option>Autre</option></select>
+      <span class="espace"></span>
+      <button class="btn sec" id="b-export">Exporter (CSV)</button>
+      <button class="btn sec" id="b-actualiser">Actualiser</button>
+    </div>
+    <div class="tableau">
+      <table>
+        <thead><tr><th>Candidat</th><th>Poste</th><th>Statut</th><th class="col-sec">Reçue le</th><th class="col-sec">Note</th></tr></thead>
+        <tbody id="liste"></tbody>
+      </table>
+      <div class="pied-tableau"><span id="total"></span><span><button class="btn lien" id="b-prec">← Précédent</button> &nbsp; <button class="btn lien" id="b-suiv">Suivant →</button></span></div>
+    </div>
+  </main>
+</section>
+
+<div id="voile" class="cache"></div>
+<aside id="fiche" class="cache" aria-modal="true" role="dialog"></aside>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+"use strict";
+const SUPABASE_URL = "https://uyiiikglsxyaeklwseqx.supabase.co";
+const SUPABASE_CLE = "sb_publishable_S4KU2-DhQm5nmvvlxFvTiQ_-DPSHYZ2";   // clé publique (sans danger : l'accès est protégé par la connexion et les règles RLS)
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_CLE, { auth: { persistSession: true, detectSessionInUrl: true } });
+
+const STATUTS = ["Nouvelle","Présélection","Entretien","Test","Retenue","Refusée","Embauchée","Désistement","Archivée"];
+const ROLES = { rh_admin: "Administrateur RH", rh_membre: "Équipe RH", direction: "Direction (lecture)" };
+const PAR_PAGE = 50;
+const etat = { moi: null, postes: [], equipe: [], statut: "", page: 0, total: 0, lignes: [] };
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const vide = v => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
+const ouiNon = v => v === true ? "Oui" : v === false ? "Non" : "—";
+const dateFr = (d, h) => d ? new Date(d).toLocaleString("fr-FR", h ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }) : "—";
+const etoiles = n => n ? "★".repeat(n) + "☆".repeat(5 - n) : "—";
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function erreur(e) { console.error(e); toast("Erreur : " + (e?.message || e)); }
+
+/* ================= Authentification ================= */
+let modeMotDePasse = false;
+sb.auth.onAuthStateChange((evt, session) => {
+  if (evt === "PASSWORD_RECOVERY") { modeMotDePasse = true; afficherNouveauMdp(); return; }
+  if (evt === "SIGNED_OUT") { location.hash = ""; montrerConnexion(); }
+});
+
+function afficherNouveauMdp() { $("#ecran-app").classList.add("cache"); $("#ecran-connexion").classList.remove("cache"); $("#f-connexion").classList.add("cache"); $("#f-nouveau-mdp").classList.remove("cache"); }
+function montrerConnexion(msg) { $("#ecran-app").classList.add("cache"); $("#ecran-connexion").classList.remove("cache"); $("#f-nouveau-mdp").classList.add("cache"); $("#f-connexion").classList.remove("cache"); $("#m-connexion").textContent = msg || ""; $("#m-connexion").className = "msg err"; }
+
+$("#f-connexion").addEventListener("submit", async e => {
+  e.preventDefault(); const m = $("#m-connexion"); m.className = "msg"; m.textContent = "Connexion…";
+  const { error } = await sb.auth.signInWithPassword({ email: $("#c-email").value.trim(), password: $("#c-mdp").value });
+  if (error) { m.className = "msg err"; m.textContent = error.message === "Invalid login credentials" ? "Email ou mot de passe incorrect." : error.message; return; }
+  demarrer();
+});
+$("#b-oubli").addEventListener("click", async () => {
+  const email = $("#c-email").value.trim(); const m = $("#m-connexion");
+  if (!email) { m.className = "msg err"; m.textContent = "Saisissez d'abord votre email."; return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  m.className = error ? "msg err" : "msg ok"; m.textContent = error ? error.message : "Un lien de réinitialisation a été envoyé à " + email + ".";
+});
+$("#f-nouveau-mdp").addEventListener("submit", async e => {
+  e.preventDefault(); const m = $("#m-nouveau");
+  if ($("#n-mdp").value !== $("#n-mdp2").value) { m.className = "msg err"; m.textContent = "Les deux mots de passe ne correspondent pas."; return; }
+  const { error } = await sb.auth.updateUser({ password: $("#n-mdp").value });
+  if (error) { m.className = "msg err"; m.textContent = error.message; return; }
+  modeMotDePasse = false; history.replaceState(null, "", location.pathname); demarrer();
+});
+$("#b-deco").addEventListener("click", () => sb.auth.signOut());
+
+async function demarrer() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return montrerConnexion();
+  // Lien d'invitation : l'utilisateur doit d'abord choisir son mot de passe
+  if (/type=invite/.test(location.hash) || modeMotDePasse) return afficherNouveauMdp();
+  const { data: moi, error } = await sb.from("rh_utilisateurs").select("user_id, nom_complet, email, role").eq("user_id", session.user.id).maybeSingle();
+  if (error) return erreur(error);
+  if (!moi) { await sb.auth.signOut(); return montrerConnexion("Ce compte n'a pas accès à l'espace RH. Contactez l'administrateur."); }
+  etat.moi = moi;
+  $("#moi-nom").textContent = moi.nom_complet; $("#moi-role").textContent = ROLES[moi.role] || moi.role;
+  document.body.classList.toggle("lecture-seule", moi.role === "direction");
+  $("#ecran-connexion").classList.add("cache"); $("#ecran-app").classList.remove("cache");
+  const [p, eq] = await Promise.all([
+    sb.from("postes").select("id, titre, libelle_formulaire, actif").order("actif", { ascending: false }).order("titre"),
+    sb.from("rh_utilisateurs").select("user_id, nom_complet").eq("actif", true).order("nom_complet"),
+  ]);
+  etat.postes = p.data || []; etat.equipe = eq.data || [];
+  $("#f-poste").innerHTML = '<option value="">Tous les postes</option>' + etat.postes.map(x => `<option value="${esc(x.titre)}">${esc(x.titre)}${x.actif ? "" : " (fermé)"}</option>`).join("");
+  await Promise.all([chargerCompteurs(), chargerListe()]);
+}
+
+/* ================= Liste ================= */
+function requeteFiltree(q) {
+  const t = $("#f-texte").value.trim(); const poste = $("#f-poste").value; const source = $("#f-source").value;
+  if (etat.statut) q = q.eq("statut", etat.statut);
+  if (poste) q = q.eq("poste", poste);
+  if (source) q = q.eq("source", source);
+  if (t) { const s = t.replace(/[,()]/g, " "); q = q.or(`nom_complet.ilike.%${s}%,telephone.ilike.%${s}%,whatsapp.ilike.%${s}%,email.ilike.%${s}%,code_reference.ilike.%${s}%`); }
+  return q;
+}
+async function chargerCompteurs() {
+  const { data, error } = await sb.from("candidatures").select("statut");
+  if (error) return erreur(error);
+  const n = {}; data.forEach(r => n[r.statut] = (n[r.statut] || 0) + 1);
+  const cartes = [{ k: "", l: "Toutes", n: data.length }, ...STATUTS.filter(s => s !== "Archivée" || n[s]).map(s => ({ k: s, l: s, n: n[s] || 0 }))];
+  $("#compteurs").innerHTML = cartes.map(c => `<button class="compteur ${etat.statut === c.k ? "actif" : ""}" data-k="${esc(c.k)}"><div class="n">${c.n}</div><div class="l">${esc(c.l)}</div></button>`).join("");
+  $("#compteurs").querySelectorAll(".compteur").forEach(b => b.onclick = () => { etat.statut = b.dataset.k; etat.page = 0; chargerCompteurs(); chargerListe(); });
+}
+async function chargerListe() {
+  const de = etat.page * PAR_PAGE;
+  const { data, error, count } = await requeteFiltree(sb.from("v_candidatures").select("*", { count: "exact" })).order("soumis_le", { ascending: false }).range(de, de + PAR_PAGE - 1);
+  if (error) return erreur(error);
+  etat.lignes = data; etat.total = count || 0;
+  $("#liste").innerHTML = data.length ? data.map(r => `
+    <tr data-id="${r.id}">
+      <td><div class="nom">${esc(r.nom_complet)}</div><div class="sous">${esc(r.code_reference || "")}${r.telephone ? " · " + esc(r.telephone) : ""}</div></td>
+      <td>${esc(r.poste || "—")}${r.specialite ? `<div class="sous">${esc(r.specialite)}</div>` : ""}</td>
+      <td><span class="badge st-${esc(r.statut)}">${esc(r.statut)}</span></td>
+      <td class="col-sec">${dateFr(r.soumis_le)}<div class="sous">${esc(r.source)}</div></td>
+      <td class="col-sec etoiles">${r.note_globale ? etoiles(r.note_globale) : ""}</td>
+    </tr>`).join("") : `<tr><td colspan="5" class="vide">Aucune candidature ne correspond à ces critères.</td></tr>`;
+  $("#liste").querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = () => ouvrirFiche(tr.dataset.id));
+  const fin = Math.min(de + PAR_PAGE, etat.total);
+  $("#total").textContent = etat.total ? `${de + 1}–${fin} sur ${etat.total} candidature${etat.total > 1 ? "s" : ""}` : "0 candidature";
+  $("#b-prec").disabled = etat.page === 0; $("#b-suiv").disabled = fin >= etat.total;
+}
+let minuterie;
+$("#f-texte").addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => { etat.page = 0; chargerListe(); }, 300); });
+$("#f-poste").onchange = $("#f-source").onchange = () => { etat.page = 0; chargerListe(); };
+$("#b-prec").onclick = () => { etat.page--; chargerListe(); };
+$("#b-suiv").onclick = () => { etat.page++; chargerListe(); };
+$("#b-actualiser").onclick = () => { chargerCompteurs(); chargerListe(); };
+
+$("#b-export").onclick = async () => {
+  const { data, error } = await requeteFiltree(sb.from("v_candidatures").select("*")).order("soumis_le", { ascending: false }).limit(5000);
+  if (error) return erreur(error);
+  const cols = ["code_reference","soumis_le","statut","source","poste","specialite","nom_complet","sexe","telephone","whatsapp","email","adresse","niveau_etudes","annees_experience","note_globale"];
+  const csv = [cols.join(";"), ...data.map(r => cols.map(c => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(";"))].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `candidatures-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+};
+
+/* ================= Fiche candidat ================= */
+const LIBELLES_REPONSES = {
+  q_difficultes: "Quelles difficultés avez-vous déjà rencontrées et comment les avez-vous résolues ?",
+  q_client_maltraite: "Comment réagiriez-vous si un client se plaint qu'un collecteur l'a mal traité ?",
+  q_fidelisation: "Selon vous, quelle est la meilleure façon de fidéliser un client ?",
+  q_initiative: "Un exemple où vous avez pris une initiative pour améliorer une activité.",
+  q_motivation_collecteur: "Comment motiveriez-vous un collecteur qui perd de l'énergie et de la discipline ?",
+  q_qualites_assistant_manager: "Quelles qualités un bon Assistant Manager doit-il avoir ?",
+  q_mc_portefeuille: "Manager Crédit — Pilotage de la qualité d'un portefeuille (PAR, recouvrement)",
+  q_mc_croissance: "Manager Crédit — Augmenter les décaissements sans dégrader la qualité",
+  q_mc_outils: "Manager Crédit — Outils de suivi et de reporting",
+};
+async function urlSignee(path) { if (!path) return null; const { data } = await sb.storage.from("candidatures").createSignedUrl(path, 3600); return data?.signedUrl || null; }
+function fermerFiche() { $("#fiche").classList.add("cache"); $("#voile").classList.add("cache"); document.body.style.overflow = ""; }
+$("#voile").onclick = fermerFiche;
+document.addEventListener("keydown", e => { if (e.key === "Escape") fermerFiche(); });
+
+async function ouvrirFiche(id) {
+  const f = $("#fiche"); f.innerHTML = '<div class="vide">Chargement…</div>'; f.classList.remove("cache"); $("#voile").classList.remove("cache"); document.body.style.overflow = "hidden";
+  const [c, h, en, docs] = await Promise.all([
+    sb.from("candidatures").select("*, postes(titre)").eq("id", id).single(),
+    sb.from("candidature_historique").select("*").eq("candidature_id", id).order("cree_le", { ascending: false }),
+    sb.from("entretiens").select("*").eq("candidature_id", id).order("date_heure", { ascending: false }),
+    sb.from("candidature_documents").select("*").eq("candidature_id", id).order("cree_le"),
+  ]);
+  if (c.error) return erreur(c.error);
+  const x = c.data; const poste = x.postes?.titre || x.poste_libelle || "—";
+  const [photo, cv] = await Promise.all([urlSignee(x.photo_path), urlSignee(x.cv_path)]);
+  const auteurs = Object.fromEntries(etat.equipe.map(u => [u.user_id, u.nom_complet]));
+  const champ = (l, v) => vide(v) ? "" : `<div><dt>${esc(l)}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : v)}</dd></div>`;
+  const qr = (q, r) => vide(r) ? "" : `<div class="qr"><div class="q">${esc(q)}</div><div class="r">${esc(r)}</div></div>`;
+  const rep = x.reponses || {};
+  const blocRep = Object.keys(rep).map(k => qr(LIBELLES_REPONSES[k] || k, rep[k])).join("");
+  const initiales = (x.nom_complet || "?").split(/\s+/).map(s => s[0]).slice(0, 2).join("").toUpperCase();
+
+  f.innerHTML = `
+  <div class="fiche-tete">
+    <div class="photo">${photo ? `<img src="${esc(photo)}" alt="Photo de ${esc(x.nom_complet)}">` : esc(initiales)}</div>
+    <div style="min-width:0">
+      <h2>${esc(x.nom_complet)}</h2>
+      <div class="meta">${esc(poste)}${x.specialite ? " · " + esc(x.specialite) : ""}</div>
+      <div class="meta">${esc(x.code_reference || "")} · reçue le ${dateFr(x.soumis_le, true)} · ${esc(x.source)}</div>
+      <div style="margin-top:8px"><span class="badge st-${esc(x.statut)}">${esc(x.statut)}</span></div>
+    </div>
+    <button class="fermer" aria-label="Fermer">×</button>
+  </div>
+  <div class="fiche-corps">
+
+    <div class="bloc ecriture">
+      <h3>Suivi</h3>
+      <div class="actions-suivi">
+        <label class="champ">Statut<select id="s-statut">${STATUTS.map(s => `<option ${s === x.statut ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+        <label class="champ">Responsable<select id="s-resp"><option value="">—</option>${etat.equipe.map(u => `<option value="${u.user_id}" ${u.user_id === x.responsable ? "selected" : ""}>${esc(u.nom_complet)}</option>`).join("")}</select></label>
+        <div class="champ" style="font-size:13px;color:var(--doux);font-weight:500">Note globale<div class="note-choix" id="s-note">${[1,2,3,4,5].map(i => `<button type="button" data-n="${i}" class="${x.note_globale >= i ? "on" : ""}" aria-label="${i} sur 5">★</button>`).join("")}</div></div>
+        <label class="champ large">Commentaire pour l'historique (facultatif)<input id="s-comm" placeholder="Ex. : appelé le 16/12, entretien fixé"></label>
+        <label class="champ large">Notes internes (visibles seulement par l'équipe RH)<textarea id="s-notes" rows="3">${esc(x.commentaire_interne || "")}</textarea></label>
+      </div>
+      <div class="liens"><button class="btn" id="s-enreg">Enregistrer</button>${x.statut !== "Embauchée" ? `<button class="btn sec" id="s-embaucher">Marquer comme embauché(e)</button>` : ""}</div>
+    </div>
+
+    <div class="bloc">
+      <h3>Contact & identité</h3>
+      <dl class="grille">${champ("Téléphone", x.telephone)}${champ("WhatsApp", x.whatsapp)}${champ("Email", x.email)}${champ("Adresse", x.adresse)}${champ("Sexe", x.sexe === "F" ? "Féminin" : x.sexe === "M" ? "Masculin" : "")}${champ("Date de naissance", x.date_naissance)}</dl>
+      <div class="liens">
+        ${x.telephone ? `<a class="btn sec" href="tel:${esc(x.telephone)}">Appeler</a>` : ""}
+        ${(x.whatsapp || x.telephone) ? `<a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/${esc(String(x.whatsapp || x.telephone).replace(/\D/g, ""))}">WhatsApp</a>` : ""}
+        ${x.email ? `<a class="btn sec" href="mailto:${esc(x.email)}">Email</a>` : ""}
+        ${cv ? `<a class="btn" target="_blank" rel="noopener" href="${esc(cv)}">Ouvrir le CV</a>` : `<span style="color:var(--doux);align-self:center;font-size:14px">Pas de CV</span>`}
+        ${photo ? `<a class="btn sec" target="_blank" rel="noopener" href="${esc(photo)}">Photo en grand</a>` : ""}
+      </div>
+    </div>
+
+    <div class="bloc">
+      <h3>Formation & expérience</h3>
+      <dl class="grille">
+        ${champ("Niveau d'études", x.niveau_etudes)}${champ("Université / école", x.universite)}${champ("Cycle", x.cycle_etudes)}${champ("Champs d'études", x.champs_etudes)}${champ("Domaines connexes", x.domaines_connexes)}
+        ${champ("Années d'expérience", x.annees_experience)}${champ("Expérience générale", ouiNon(x.experience_generale))}${champ("Expérience terrain", ouiNon(x.experience_terrain))}${champ("Expérience crédit", ouiNon(x.experience_credit))}${champ("A déjà encadré une équipe", ouiNon(x.equipe_encadree))}${champ("Taille de l'équipe", x.equipe_taille)}${champ("Compétences & qualités", x.competences)}
+      </dl>
+      <div style="margin-top:14px">${qr("Expérience générale — détails", x.experience_generale_details)}${qr("Expérience terrain — entreprises", x.experience_terrain_details)}${qr("Expérience crédit — détails", x.experience_credit_details)}${qr("Supervision d'équipe", x.equipe_description)}</div>
+    </div>
+
+    ${blocRep ? `<div class="bloc"><h3>Questions propres au poste</h3>${blocRep}</div>` : ""}
+
+    <div class="bloc">
+      <h3>Disponibilité & motivation</h3>
+      <dl class="grille">${champ("Ordinateur portable", ouiNon(x.ordinateur))}${champ("Internet à domicile", ouiNon(x.internet))}${champ("Électricité à domicile", ouiNon(x.electricite))}${champ("Disponible à temps plein", ouiNon(x.disponible))}${champ("Salaire souhaité", x.salaire_souhaite ? Number(x.salaire_souhaite).toLocaleString("fr-FR") + " G" : "")}${champ("Déclaration sur l'honneur", ouiNon(x.declaration))}</dl>
+      <div style="margin-top:14px">${qr("Autres activités", x.autres_activites)}${qr("Que savez-vous de Bwat Sekrèm ?", x.que_savez_vous)}${qr("Pourquoi ce poste ?", x.pourquoi_ce_poste)}${qr("Pourquoi vous ?", x.pourquoi_vous)}</div>
+    </div>
+
+    <div class="bloc">
+      <h3>Entretiens</h3>
+      <div id="liste-ent">${(en.data || []).map(e => `
+        <div class="entretien" data-id="${e.id}">
+          <div class="ligne1"><span>${dateFr(e.date_heure, true)}${e.lieu ? " · " + esc(e.lieu) : ""}</span><span>${e.presence ? esc(e.presence) : (e.confirme ? "Confirmé" : "Non confirmé")}${e.note ? " · " + etoiles(e.note) : ""}</span></div>
+          ${e.intervenants ? `<div class="sous" style="font-size:13px;color:var(--doux)">Avec : ${esc(e.intervenants)}</div>` : ""}
+          ${e.compte_rendu ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(e.compte_rendu)}</div>` : ""}
+          <div class="ecriture liens" style="margin-top:8px">
+            <select class="e-presence"><option value="">Présence…</option>${["Présent(e)","Absent(e)","Reporté"].map(p => `<option ${p === e.presence ? "selected" : ""}>${p}</option>`).join("")}</select>
+            <select class="e-note"><option value="">Note…</option>${[1,2,3,4,5].map(n => `<option value="${n}" ${n === e.note ? "selected" : ""}>${n}/5</option>`).join("")}</select>
+            <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" class="e-conf" ${e.confirme ? "checked" : ""}> Confirmé</label>
+          </div>
+          <textarea class="e-cr ecriture" rows="2" placeholder="Compte rendu de l'entretien" style="width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--ligne);border-radius:8px">${esc(e.compte_rendu || "")}</textarea>
+          <button class="btn sec e-enreg ecriture" style="margin-top:8px">Enregistrer l'entretien</button>
+        </div>`).join("") || '<p style="color:var(--doux);margin:0 0 10px">Aucun entretien prévu.</p>'}</div>
+      <div class="ecriture">
+        <div class="actions-suivi" style="margin-top:6px">
+          <label class="champ">Date et heure<input type="datetime-local" id="n-date"></label>
+          <label class="champ">Lieu<input id="n-lieu" placeholder="Bureau Bel Air, Cap-Haïtien"></label>
+          <label class="champ large">Intervenants<input id="n-inter" placeholder="Noms des personnes qui font l'entretien"></label>
+        </div>
+        <button class="btn sec" id="n-ajout">Planifier l'entretien</button>
+      </div>
+    </div>
+
+    <div class="bloc">
+      <h3>Historique</h3>
+      <ul class="chrono">${(h.data || []).map(e => `<li><div>${e.nouveau_statut && e.ancien_statut ? `${esc(e.ancien_statut)} → <strong>${esc(e.nouveau_statut)}</strong>` : e.nouveau_statut && !e.commentaire ? `<strong>${esc(e.nouveau_statut)}</strong>` : ""}${e.commentaire ? `${e.nouveau_statut && e.ancien_statut ? " — " : ""}${esc(e.commentaire)}` : ""}</div><div class="date">${dateFr(e.cree_le, true)}${e.auteur && auteurs[e.auteur] ? " · " + esc(auteurs[e.auteur]) : ""}</div></li>`).join("")}</ul>
+    </div>
+
+    ${(docs.data || []).length ? `<div class="bloc"><h3>Documents</h3>${docs.data.map(d => `<div style="padding:4px 0">${esc(d.type)} — ${esc(d.nom_fichier || d.storage_path.split("/").pop())} <button class="btn lien d-ouvrir" data-p="${esc(d.storage_path)}">Ouvrir</button></div>`).join("")}</div>` : ""}
+  </div>`;
+
+  f.querySelector(".fermer").onclick = fermerFiche;
+  f.querySelectorAll(".d-ouvrir").forEach(b => b.onclick = async () => { const u = await urlSignee(b.dataset.p); if (u) window.open(u, "_blank", "noopener"); });
+  let note = x.note_globale || null;
+  f.querySelectorAll("#s-note button").forEach(b => b.onclick = () => { note = Number(b.dataset.n) === note ? null : Number(b.dataset.n); f.querySelectorAll("#s-note button").forEach(z => z.classList.toggle("on", note && Number(z.dataset.n) <= note)); });
+
+  async function enregistrer(statutForce) {
+    const statut = statutForce || $("#s-statut").value; const comm = $("#s-comm").value.trim();
+    const { error } = await sb.from("candidatures").update({ statut, responsable: $("#s-resp").value || null, note_globale: note, commentaire_interne: $("#s-notes").value.trim() || null }).eq("id", x.id);
+    if (error) return erreur(error);
+    if (comm) { const r = await sb.from("candidature_historique").insert({ candidature_id: x.id, commentaire: comm }); if (r.error) return erreur(r.error); }
+    toast("Enregistré"); chargerCompteurs(); chargerListe(); ouvrirFiche(x.id);
+  }
+  const bE = f.querySelector("#s-enreg"); if (bE) bE.onclick = () => enregistrer();
+  const bH = f.querySelector("#s-embaucher"); if (bH) bH.onclick = () => { if (confirm(`Marquer ${x.nom_complet} comme embauché(e) ?`)) enregistrer("Embauchée"); };
+
+  const bA = f.querySelector("#n-ajout");
+  if (bA) bA.onclick = async () => {
+    const d = $("#n-date").value; if (!d) return toast("Choisissez la date et l'heure.");
+    const { error } = await sb.from("entretiens").insert({ candidature_id: x.id, date_heure: new Date(d).toISOString(), lieu: $("#n-lieu").value.trim() || null, intervenants: $("#n-inter").value.trim() || null });
+    if (error) return erreur(error);
+    if (x.statut === "Nouvelle" || x.statut === "Présélection") await sb.from("candidatures").update({ statut: "Entretien" }).eq("id", x.id);
+    toast("Entretien planifié"); chargerCompteurs(); chargerListe(); ouvrirFiche(x.id);
+  };
+  f.querySelectorAll(".entretien").forEach(div => {
+    const b = div.querySelector(".e-enreg"); if (!b) return;
+    b.onclick = async () => {
+      const { error } = await sb.from("entretiens").update({
+        presence: div.querySelector(".e-presence").value || null, note: Number(div.querySelector(".e-note").value) || null,
+        confirme: div.querySelector(".e-conf").checked, compte_rendu: div.querySelector(".e-cr").value.trim() || null,
+      }).eq("id", div.dataset.id);
+      if (error) return erreur(error); toast("Entretien enregistré"); ouvrirFiche(x.id);
+    };
+  });
+}
+
+demarrer();
+</script>
+</body>
+</html>
