@@ -338,7 +338,7 @@ $("#f-nouveau-mdp").addEventListener("submit", async e => {
   if (error) { m.className = "msg err"; m.textContent = error.message; return; }
   modeMotDePasse = false; history.replaceState(null, "", location.pathname); demarrer();
 });
-$("#b-deco").addEventListener("click", () => sb.auth.signOut());
+$("#b-deco").addEventListener("click", () => { viderCacheUrls(); sb.auth.signOut(); });
 
 async function demarrer() {
   const { data: { session } } = await sb.auth.getSession();
@@ -420,19 +420,34 @@ async function chargerListe() {
 }
 // Photos des candidats dans la liste (liens privés valables 1 h)
 function initiales(n) { return String(n || "?").trim().split(/\s+/).slice(0, 2).map(m => m[0] || "").join("").toUpperCase() || "?"; }
+// Miniatures (redimensionnées par Supabase) + liens mémorisés 6 h sur ce poste : le navigateur les garde en cache.
+const CLE_URLS = "rh_miniatures_v1";
+let cacheUrls = {}; try { cacheUrls = JSON.parse(localStorage.getItem(CLE_URLS) || "{}"); } catch (_) {}
+function sauverCacheUrls() { const t = Date.now(); for (const k in cacheUrls) if (cacheUrls[k].exp < t) delete cacheUrls[k]; try { localStorage.setItem(CLE_URLS, JSON.stringify(cacheUrls)); } catch (_) {} }
+function viderCacheUrls() { cacheUrls = {}; try { localStorage.removeItem(CLE_URLS); } catch (_) {} }
+async function urlMiniature(path, taille = 240) {
+  if (!path) return null;
+  const k = path + "|" + taille, t = Date.now(), c = cacheUrls[k];
+  if (c && c.exp - t > 20 * 60e3) return c.u;
+  const { data } = await sb.storage.from("candidatures").createSignedUrl(path, 21600, { transform: { width: taille, height: taille, resize: "cover", quality: 72 } });
+  if (!data?.signedUrl) return null;
+  cacheUrls[k] = { u: data.signedUrl, exp: t + 21600e3 }; sauverCacheUrls();
+  return data.signedUrl;
+}
+function poserImage(el, url, path, avant) {
+  const img = new Image(); img.alt = "Photo"; img.decoding = "async";
+  img.onload = () => { if (avant) avant(); else el.textContent = ""; if (!img.isConnected) el.appendChild(img); };
+  img.onerror = async () => { if (img.dataset.repli) return; img.dataset.repli = "1"; const u = await urlSignee(path); if (u) img.src = u; };
+  if (avant) { el.src = url; el.onload = avant; el.onerror = async () => { const u = await urlSignee(path); if (u && el.src !== u) el.src = u; }; return; }
+  img.src = url;
+}
 async function chargerPhotos(ids) {
   if (!ids.length) return;
   const { data } = await sb.from("candidatures").select("id, photo_path").in("id", ids);
   const avec = (data || []).filter(x => x.photo_path);
-  if (!avec.length) return;
   await Promise.all(avec.map(async (x) => {
-    const url = await urlSignee(x.photo_path);
-    const el = document.querySelector(`[data-ava="${x.id}"]`);
-    if (!el || !url) return;
-    const img = new Image(); img.alt = "Photo";
-    img.onload = () => { el.textContent = ""; el.appendChild(img); };
-    img.onerror = () => console.warn("Photo illisible", x.photo_path);
-    img.src = url;
+    const el = document.querySelector(`[data-ava="${x.id}"]`); if (!el) return;
+    const url = await urlMiniature(x.photo_path); if (url) poserImage(el, url, x.photo_path);
   }));
 }
 let minuterie;
@@ -657,7 +672,7 @@ async function ouvrirFiche(id) {
   f.querySelector(".fermer").onclick = fermerFiche;
   f.querySelectorAll(".d-voir").forEach(b => b.onclick = () => ouvrirVisionneuse(b.dataset.p, b.dataset.k, b.dataset.n));
   f.querySelectorAll(".d-telech").forEach(b => b.onclick = () => telecharger(b.dataset.p, b.dataset.n));
-  f.querySelectorAll("img[data-vignette]").forEach(async (im) => { const u = await urlSignee(im.dataset.vignette); if (u) { im.onload = () => { const ico = im.nextElementSibling; if (ico) ico.remove(); }; im.src = u; } });
+  f.querySelectorAll("img[data-vignette]").forEach(async (im) => { const p = im.dataset.vignette; const u = (await urlMiniature(p, 480)) || (await urlSignee(p)); if (u) poserImage(im, u, p, () => { const ico = im.nextElementSibling; if (ico && ico.classList.contains("ico")) ico.remove(); }); });
   let note = x.note_globale || null;
   f.querySelectorAll("#s-note button").forEach(b => b.onclick = () => { note = Number(b.dataset.n) === note ? null : Number(b.dataset.n); f.querySelectorAll("#s-note button").forEach(z => z.classList.toggle("on", note && Number(z.dataset.n) <= note)); });
 
