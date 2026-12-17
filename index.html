@@ -78,6 +78,10 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--doux
 tbody tr{cursor:pointer}
 tbody tr:hover{background:#F7FAF9}
 td .nom{font-weight:600}
+.cand{display:flex;align-items:center;gap:12px}
+.ava{position:relative;flex:none;width:46px;height:46px;border-radius:50%;background:#E6F4DC;color:#2F6E10;display:grid;place-items:center;font-weight:700;font-size:15px;overflow:visible}
+.ava img{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block;transition:transform .18s ease,box-shadow .18s ease;transform-origin:left center}
+.ava img:hover{transform:scale(3.6);box-shadow:0 12px 30px rgba(6,42,63,.35);position:relative;z-index:5;border-radius:12px}
 td .sous{font-size:12.5px;color:var(--doux)}
 .vide{padding:40px;text-align:center;color:var(--doux)}
 .pied-tableau{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:13px;color:var(--doux)}
@@ -316,16 +320,30 @@ async function chargerListe() {
   etat.lignes = data; etat.total = count || 0;
   $("#liste").innerHTML = data.length ? data.map(r => `
     <tr data-id="${r.id}">
-      <td><div class="nom">${esc(r.nom_complet)}</div><div class="sous">${esc(r.code_reference || "")}${r.telephone ? " · " + esc(r.telephone) : ""}</div></td>
+      <td><div class="cand"><span class="ava" data-ava="${r.id}">${esc(initiales(r.nom_complet))}</span><div><div class="nom">${esc(r.nom_complet)}</div><div class="sous">${esc(r.code_reference || "")}${r.telephone ? " · " + esc(r.telephone) : ""}</div></div></div></td>
       <td>${esc(r.poste || "—")}${r.specialite ? `<div class="sous">${esc(r.specialite)}</div>` : ""}</td>
       <td><span class="badge st-${esc(r.statut.split(" ")[0])}">${esc(r.statut)}</span></td>
       <td class="col-sec">${dateFr(r.soumis_le)}<div class="sous">${esc(r.source)}</div></td>
       <td class="col-sec etoiles">${r.note_globale ? etoiles(r.note_globale) : ""}</td>
     </tr>`).join("") : `<tr><td colspan="5" class="vide">Aucune candidature ne correspond à ces critères.</td></tr>`;
   $("#liste").querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = () => ouvrirFiche(tr.dataset.id));
+  chargerPhotos(data.map(r => r.id));
   const fin = Math.min(de + PAR_PAGE, etat.total);
   $("#total").textContent = etat.total ? `${de + 1}–${fin} sur ${etat.total} candidature${etat.total > 1 ? "s" : ""}` : "0 candidature";
   $("#b-prec").disabled = etat.page === 0; $("#b-suiv").disabled = fin >= etat.total;
+}
+// Photos des candidats dans la liste (liens privés valables 1 h)
+function initiales(n) { return String(n || "?").trim().split(/\s+/).slice(0, 2).map(m => m[0] || "").join("").toUpperCase() || "?"; }
+async function chargerPhotos(ids) {
+  if (!ids.length) return;
+  const { data } = await sb.from("candidatures").select("id, photo_path").in("id", ids);
+  const avec = (data || []).filter(x => x.photo_path);
+  if (!avec.length) return;
+  const { data: urls } = await sb.storage.from("candidatures").createSignedUrls(avec.map(x => x.photo_path), 3600);
+  (urls || []).forEach((u, i) => {
+    const el = document.querySelector(`[data-ava="${avec[i].id}"]`);
+    if (el && u?.signedUrl) { const img = new Image(); img.alt = "Photo"; img.loading = "lazy"; img.onload = () => { el.textContent = ""; el.appendChild(img); }; img.src = u.signedUrl; }
+  });
 }
 let minuterie;
 $("#f-texte").addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => { etat.page = 0; chargerListe(); }, 300); });
