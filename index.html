@@ -41,6 +41,24 @@ label.champ input:focus,label.champ select:focus,label.champ textarea:focus,.fil
 .btn.lien{background:none;color:var(--bleu);padding:6px 0;font-weight:500}
 .btn.lien:hover{text-decoration:underline;color:var(--bleu)}
 .btn.plein{width:100%}
+/* Documents du candidat */
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.doc{display:flex;flex-direction:column;border:1px solid var(--ligne);border-radius:14px;overflow:hidden;background:#fff}
+.doc .apercu{position:relative;overflow:hidden;flex:none;height:170px;background:var(--fond);display:grid;place-items:center;cursor:zoom-in;border:0;padding:0;width:100%}
+.doc .apercu img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.doc .apercu .ico{width:64px;height:78px;border-radius:8px;background:#fff;border:1px solid var(--ligne);display:grid;place-items:center;font-weight:700;font-size:13px;color:#B42318;box-shadow:0 6px 16px rgba(6,42,63,.08)}
+.doc .apercu .ico.word{color:#1D4ED8}.doc .apercu .ico.img{color:var(--vert-f)}
+.doc .corps{padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px}
+.doc .titre{font-weight:700;color:var(--bleu-f)}
+.doc .meta{font-size:12px;color:var(--doux);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc .actions{display:flex;gap:8px;margin-top:10px}
+.doc .actions .btn{flex:1;padding:8px 10px;font-size:14px}
+.visionneuse{position:fixed;inset:0;z-index:200;background:rgba(4,20,30,.88);display:flex;flex-direction:column}
+.visionneuse .barre{display:flex;align-items:center;gap:10px;padding:12px 16px;color:#fff}
+.visionneuse .barre .nomf{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.visionneuse .scene{flex:1;display:grid;place-items:center;padding:0 16px 16px;min-height:0}
+.visionneuse .scene img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.visionneuse .scene iframe{width:min(1000px,100%);height:100%;border:0;border-radius:10px;background:#fff}
 .msg{font-size:14px;margin:10px 0 0;min-height:20px}
 .msg.err{color:var(--rouge)} .msg.ok{color:var(--vert-f)}
 
@@ -381,6 +399,31 @@ const LIBELLES_REPONSES = {
   attentes: "Qu'attendez-vous de ce stage ?", pourquoi_bwat_sekrem: "Pourquoi Bwat Sekrèm ?", experience_associative: "Expérience de terrain ou associative",
   experience_vente: "Expérience de vente", experience_objectifs: "Suivi d'objectifs ou de résultats", interet_credit: "Intérêt pour le crédit",
 };
+// Documents : nature, vignette, visionneuse intégrée et téléchargement
+function typeDoc(d) {
+  const nom = (d.nom_fichier || d.storage_path || "").toLowerCase(); const mime = (d.mime || "").toLowerCase();
+  const ext = (nom.split(".").pop() || "").toUpperCase();
+  const img = mime.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic)$/.test(nom);
+  const pdf = mime.includes("pdf") || nom.endsWith(".pdf");
+  const titres = { photo: "Photo du candidat", cv: "CV", lettre_universite: "Lettre de l'université", lettre: "Lettre" };
+  return { k: img ? "img" : pdf ? "pdf" : "word", ext: img ? (ext === "JPEG" ? "JPG" : ext || "IMAGE") : pdf ? "PDF" : (ext || "DOC"), titre: titres[d.type] || (d.type ? d.type.charAt(0).toUpperCase() + d.type.slice(1) : "Document") };
+}
+function taille(o) { return o > 1048576 ? (o / 1048576).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(o / 1024)) + " Ko"; }
+function nomTelechargement(x, t, d) { const base = `${x.code_reference || "candidature"} - ${x.nom_complet || ""} - ${t.titre}`.replace(/[\\/:*?"<>|]+/g, " ").trim(); const ext = (d.storage_path.split(".").pop() || "").toLowerCase(); return ext ? `${base}.${ext}` : base; }
+async function ouvrirVisionneuse(path, k, nom) {
+  const u = await urlSignee(path); if (!u) return;
+  if (k === "word") { window.open(u, "_blank", "noopener"); return; }
+  const v = document.createElement("div"); v.className = "visionneuse";
+  v.innerHTML = `<div class="barre"><span class="nomf">${esc(nom)}</span><a class="btn sec" href="${esc(u)}" target="_blank" rel="noopener">Nouvel onglet</a><button class="btn" data-fermer>Fermer</button></div><div class="scene">${k === "img" ? `<img src="${esc(u)}" alt="${esc(nom)}">` : `<iframe src="${esc(u)}" title="${esc(nom)}"></iframe>`}</div>`;
+  const fermer = () => { v.remove(); document.removeEventListener("keydown", esc_); };
+  const esc_ = (e) => { if (e.key === "Escape") fermer(); };
+  v.addEventListener("click", (e) => { if (e.target === v || e.target.classList.contains("scene") || e.target.hasAttribute("data-fermer")) fermer(); });
+  document.addEventListener("keydown", esc_); document.body.appendChild(v);
+}
+async function telecharger(path, nom) {
+  const { data } = await sb.storage.from("candidatures").createSignedUrl(path, 600, { download: nom });
+  if (data?.signedUrl) window.location.href = data.signedUrl;
+}
 async function urlSignee(path) { if (!path) return null; const { data } = await sb.storage.from("candidatures").createSignedUrl(path, 3600); return data?.signedUrl || null; }
 function fermerFiche() { $("#fiche").classList.add("cache"); $("#voile").classList.add("cache"); document.body.style.overflow = ""; }
 $("#voile").onclick = fermerFiche;
@@ -498,11 +541,19 @@ async function ouvrirFiche(id) {
       <ul class="chrono">${(h.data || []).map(e => `<li><div>${e.nouveau_statut && e.ancien_statut ? `${esc(e.ancien_statut)} → <strong>${esc(e.nouveau_statut)}</strong>` : e.nouveau_statut && !e.commentaire ? `<strong>${esc(e.nouveau_statut)}</strong>` : ""}${e.commentaire ? `${e.nouveau_statut && e.ancien_statut ? " — " : ""}${esc(e.commentaire)}` : ""}</div><div class="date">${dateFr(e.cree_le, true)}${e.auteur && auteurs[e.auteur] ? " · " + esc(auteurs[e.auteur]) : ""}</div></li>`).join("")}</ul>
     </div>
 
-    ${(docs.data || []).length ? `<div class="bloc"><h3>Documents</h3>${docs.data.map(d => `<div style="padding:4px 0">${esc(d.type)} — ${esc(d.nom_fichier || d.storage_path.split("/").pop())} <button class="btn lien d-ouvrir" data-p="${esc(d.storage_path)}">Ouvrir</button></div>`).join("")}</div>` : ""}
+    ${(docs.data || []).length ? `<div class="bloc"><h3>Documents</h3><div class="docs">${docs.data.map(d => {
+      const t = typeDoc(d);
+      return `<div class="doc">
+        <button type="button" class="apercu d-voir" data-p="${esc(d.storage_path)}" data-k="${t.k}" data-n="${esc(t.titre)}" aria-label="Afficher ${esc(t.titre)}">${t.k === "img" ? `<img data-vignette="${esc(d.storage_path)}" alt="">` : ""}<span class="ico ${t.k}" ${t.k === "img" ? 'style="position:absolute"' : ""}>${t.ext}</span></button>
+        <div class="corps"><div class="titre">${esc(t.titre)}</div><div class="meta">${esc(t.ext)}${d.taille_octets ? " · " + taille(d.taille_octets) : ""}${d.cree_le ? " · reçu le " + dateFr(d.cree_le) : ""}</div>
+          <div class="actions"><button class="btn d-voir" data-p="${esc(d.storage_path)}" data-k="${t.k}" data-n="${esc(t.titre)}">Afficher</button><button class="btn sec d-telech" data-p="${esc(d.storage_path)}" data-n="${esc(nomTelechargement(x, t, d))}">Télécharger</button></div></div>
+      </div>`; }).join("")}</div></div>` : ""}
   </div>`;
 
   f.querySelector(".fermer").onclick = fermerFiche;
-  f.querySelectorAll(".d-ouvrir").forEach(b => b.onclick = async () => { const u = await urlSignee(b.dataset.p); if (u) window.open(u, "_blank", "noopener"); });
+  f.querySelectorAll(".d-voir").forEach(b => b.onclick = () => ouvrirVisionneuse(b.dataset.p, b.dataset.k, b.dataset.n));
+  f.querySelectorAll(".d-telech").forEach(b => b.onclick = () => telecharger(b.dataset.p, b.dataset.n));
+  f.querySelectorAll("img[data-vignette]").forEach(async (im) => { const u = await urlSignee(im.dataset.vignette); if (u) { im.onload = () => { const ico = im.nextElementSibling; if (ico) ico.remove(); }; im.src = u; } });
   let note = x.note_globale || null;
   f.querySelectorAll("#s-note button").forEach(b => b.onclick = () => { note = Number(b.dataset.n) === note ? null : Number(b.dataset.n); f.querySelectorAll("#s-note button").forEach(z => z.classList.toggle("on", note && Number(z.dataset.n) <= note)); });
 
