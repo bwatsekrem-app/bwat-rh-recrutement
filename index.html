@@ -339,11 +339,15 @@ async function chargerPhotos(ids) {
   const { data } = await sb.from("candidatures").select("id, photo_path").in("id", ids);
   const avec = (data || []).filter(x => x.photo_path);
   if (!avec.length) return;
-  const { data: urls } = await sb.storage.from("candidatures").createSignedUrls(avec.map(x => x.photo_path), 3600);
-  (urls || []).forEach((u, i) => {
-    const el = document.querySelector(`[data-ava="${avec[i].id}"]`);
-    if (el && u?.signedUrl) { const img = new Image(); img.alt = "Photo"; img.loading = "lazy"; img.onload = () => { el.textContent = ""; el.appendChild(img); }; img.src = u.signedUrl; }
-  });
+  await Promise.all(avec.map(async (x) => {
+    const url = await urlSignee(x.photo_path);
+    const el = document.querySelector(`[data-ava="${x.id}"]`);
+    if (!el || !url) return;
+    const img = new Image(); img.alt = "Photo";
+    img.onload = () => { el.textContent = ""; el.appendChild(img); };
+    img.onerror = () => console.warn("Photo illisible", x.photo_path);
+    img.src = url;
+  }));
 }
 let minuterie;
 $("#f-texte").addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => { etat.page = 0; chargerListe(); }, 300); });
