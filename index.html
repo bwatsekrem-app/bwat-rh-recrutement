@@ -84,6 +84,22 @@ header .btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,
 header .btn.sec:hover{background:rgba(255,255,255,.1)}
 
 main{max-width:1280px;margin:0 auto;padding:24px}
+main.avec-barre{max-width:1440px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start}
+.barre-postes{position:sticky;top:16px;background:#fff;border:1px solid var(--ligne);border-radius:14px;padding:14px 10px}
+.barre-postes .bp-titre{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b7c88;padding:2px 10px 10px}
+.barre-postes nav{display:flex;flex-direction:column;gap:2px}
+.bp-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:14px;color:#0f2b3d;cursor:pointer}
+.bp-item:hover{background:#f1f5f7}
+.bp-item .bp-nom{flex:1;min-width:0;line-height:1.25}
+.bp-item .bp-nom small{display:block;font-size:11.5px;color:#7b8a95;margin-top:2px}
+.bp-item .bp-n{min-width:26px;padding:2px 8px;border-radius:999px;background:#eef2f5;font-size:12.5px;font-weight:700;text-align:center;color:#0f2b3d}
+.bp-item .bp-nv{font-size:11px;font-weight:700;color:var(--vert)}
+.bp-item.actif{background:#0b3a53;color:#fff}
+.bp-item.actif .bp-nom small{color:#b9cbd6}
+.bp-item.actif .bp-n{background:var(--vert);color:#fff}
+.bp-item.actif .bp-nv{color:#a6e08c}
+.bp-sep{height:1px;background:var(--ligne);margin:8px 10px}
+.bp-ferme .bp-nom{color:#8a98a2}
 
 /* ---------- Compteurs ---------- */
 .compteurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
@@ -176,6 +192,14 @@ dl.grille dd{margin:2px 0 0;overflow-wrap:anywhere}
   .filtres .espace{display:none}
   .boite form{padding:22px 22px 26px}
   main{padding:14px}
+  main.avec-barre{display:block}
+  #b-rafraichir{padding:8px 10px}
+  #b-rafraichir span{display:none}
+  .barre-postes{position:static;padding:0;border:0;background:transparent;margin-bottom:12px}
+  .barre-postes .bp-titre{display:none}
+  .barre-postes nav{flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:4px;scrollbar-width:none}
+  .bp-item{width:auto;flex:0 0 auto;white-space:nowrap;background:#fff;border:1px solid var(--ligne);padding:8px 12px}
+  .bp-item .bp-nom small,.bp-sep,.bp-item .bp-nv{display:none}
   .col-sec{display:none}
   th,td{padding:10px}
   .fiche-tete{padding:16px}
@@ -232,11 +256,16 @@ label.champ .mdp input{margin-top:0;padding-right:44px}
     </div>
   </header>
 
-  <main>
+  <main class="avec-barre">
+    <aside class="barre-postes" aria-label="Postes">
+      <div class="bp-titre">Postes</div>
+      <nav id="barre-postes"></nav>
+    </aside>
+    <div class="contenu">
     <div class="compteurs" id="compteurs"></div>
     <div class="filtres">
       <input type="search" id="f-texte" placeholder="Rechercher : nom, téléphone, email, code BS-…">
-      <select id="f-poste"><option value="">Tous les postes</option></select>
+      <select id="f-poste" hidden><option value="">Tous les postes</option></select>
       <select id="f-type"><option value="">Emploi et stage</option><option value="Emploi">Emploi</option><option value="Stage">Stage académique</option></select>
       <select id="f-source"><option value="">Toutes les sources</option><option>Site web</option><option>Airtable (import)</option><option>Google Forms</option><option>Autre</option></select>
       <span class="espace"></span>
@@ -249,6 +278,7 @@ label.champ .mdp input{margin-top:0;padding-right:44px}
         <tbody id="liste"></tbody>
       </table>
       <div class="pied-tableau"><span id="total"></span><span><button class="btn lien" id="b-prec">← Précédent</button> &nbsp; <button class="btn lien" id="b-suiv">Suivant →</button></span></div>
+    </div>
     </div>
   </main>
 </section>
@@ -268,7 +298,7 @@ const ROLES = { rh_admin: "Administrateur RH", rh_membre: "Équipe RH", directio
 const PAR_PAGE = 50;
 const NOMS_EMAILS = { reception: "Candidature reçue", preselection: "Présélection", entretien: "Invitation à un entretien", complement: "Précision demandée", refus: "Réponse négative", retenue: "Félicitations — retenu(e)" };
 const EMAIL_PAR_STATUT = { "Présélection": "preselection", "Complément demandé": "complement", "Refusée": "refus", "Retenue": "retenue", "Embauchée": "retenue" };
-const etat = { moi: null, postes: [], equipe: [], statut: "", page: 0, total: 0, lignes: [] };
+const etat = { poste: "", moi: null, postes: [], equipe: [], statut: "", page: 0, total: 0, lignes: [] };
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -333,7 +363,7 @@ async function demarrer() {
 
 /* ================= Liste ================= */
 function requeteFiltree(q) {
-  const t = $("#f-texte").value.trim(); const poste = $("#f-poste").value; const source = $("#f-source").value; const type = $("#f-type").value;
+  const t = $("#f-texte").value.trim(); const poste = etat.poste; const source = $("#f-source").value; const type = $("#f-type").value;
   if (type) q = q.eq("type", type);
   if (etat.statut) q = q.eq("statut", etat.statut);
   if (poste) q = q.eq("poste", poste);
@@ -342,12 +372,32 @@ function requeteFiltree(q) {
   return q;
 }
 async function chargerCompteurs() {
-  const { data, error } = await sb.from("candidatures").select("statut");
+  const { data: tout, error } = await sb.from("v_candidatures").select("statut, poste");
   if (error) return erreur(error);
+  rendreBarrePostes(tout);
+  const posteSel = etat.poste;
+  const data = posteSel ? tout.filter(r => r.poste === posteSel) : tout;
   const n = {}; data.forEach(r => n[r.statut] = (n[r.statut] || 0) + 1);
   const cartes = [{ k: "", l: "Toutes", n: data.length }, ...STATUTS.filter(s => s !== "Archivée" || n[s]).map(s => ({ k: s, l: s, n: n[s] || 0 }))];
   $("#compteurs").innerHTML = cartes.map(c => `<button class="compteur ${etat.statut === c.k ? "actif" : ""}" data-k="${esc(c.k)}"><div class="n">${c.n}</div><div class="l">${esc(c.l)}</div></button>`).join("");
   $("#compteurs").querySelectorAll(".compteur").forEach(b => b.onclick = () => { etat.statut = b.dataset.k; etat.page = 0; chargerCompteurs(); chargerListe(); });
+}
+function rendreBarrePostes(lignes) {
+  const sel = etat.poste;
+  const n = {}, nv = {}; lignes.forEach(r => { const k = r.poste || ""; n[k] = (n[k] || 0) + 1; if (r.statut === "Nouvelle") nv[k] = (nv[k] || 0) + 1; });
+  const emplois = etat.postes.filter(p => p.titre !== "Stage académique" && (p.actif || n[p.titre]));
+  const stage = etat.postes.find(p => p.titre === "Stage académique");
+  const autres = Object.keys(n).filter(k => k && !etat.postes.some(p => p.titre === k));
+  const item = (val, nom, sous, ferme) => `<button type="button" class="bp-item${sel === val ? " actif" : ""}${ferme ? " bp-ferme" : ""}" data-v="${esc(val)}"><span class="bp-nom">${esc(nom)}${sous ? `<small>${sous}</small>` : ""}</span>${nv[val] && val ? `<span class="bp-nv" title="Nouvelles">+${nv[val]}</span>` : ""}<span class="bp-n">${val ? (n[val] || 0) : lignes.length}</span></button>`;
+  $("#barre-postes").innerHTML = item("", "Tous les postes", "Emploi et stage")
+    + '<div class="bp-sep"></div>'
+    + emplois.map(p => item(p.titre, p.titre, p.actif ? "" : "Fermé", !p.actif)).join("")
+    + autres.map(k => item(k, k, "Autre", true)).join("")
+    + (stage ? '<div class="bp-sep"></div>' + item(stage.titre, stage.titre, "Stage") : "");
+  $("#barre-postes").querySelectorAll(".bp-item").forEach(b => b.onclick = () => {
+    etat.poste = b.dataset.v; etat.page = 0; chargerCompteurs(); chargerListe();
+    if (window.innerWidth <= 760) b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  });
 }
 async function chargerListe() {
   const de = etat.page * PAR_PAGE;
