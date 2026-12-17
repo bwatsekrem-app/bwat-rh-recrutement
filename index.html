@@ -401,6 +401,10 @@ async function ouvrirFiche(id) {
   const auteurs = Object.fromEntries(etat.equipe.map(u => [u.user_id, u.nom_complet]));
   const champ = (l, v) => vide(v) ? "" : `<div><dt>${esc(l)}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : v)}</dd></div>`;
   const qr = (q, r) => vide(r) ? "" : `<div class="qr"><div class="q">${esc(q)}</div><div class="r">${esc(r)}</div></div>`;
+  // Oui / Non, ou rien si la question n'a pas été posée (formulaire actuel)
+  const on = v => v === true ? "Oui" : v === false ? "Non" : "";
+  // Section affichée seulement si elle contient au moins une réponse (anciens dossiers, import Airtable)
+  const section = (titre, grille, questions) => (grille.trim() || questions.trim()) ? `<div class="bloc"><h3>${titre}</h3>${grille.trim() ? `<dl class="grille">${grille}</dl>` : ""}${questions.trim() ? `<div style="margin-top:14px">${questions}</div>` : ""}</div>` : "";
   const rep = x.reponses || {};
   const blocRep = Object.keys(rep).map(k => qr(LIBELLES_REPONSES[k] || k, rep[k])).join("");
   const initiales = (x.nom_complet || "?").split(/\s+/).map(s => s[0]).slice(0, 2).join("").toUpperCase();
@@ -434,7 +438,7 @@ async function ouvrirFiche(id) {
 
     <div class="bloc">
       <h3>Contact & identité</h3>
-      <dl class="grille">${champ("Téléphone", x.telephone)}${champ("WhatsApp", x.whatsapp)}${champ("Email", x.email)}${champ("Adresse", x.adresse)}${champ("Sexe", x.sexe === "F" ? "Féminin" : x.sexe === "M" ? "Masculin" : "")}${champ("Date de naissance", x.date_naissance)}</dl>
+      <dl class="grille">${champ("Téléphone", x.telephone)}${champ("WhatsApp", x.whatsapp)}${champ("Email", x.email)}${champ("Adresse", x.adresse)}${champ("Sexe", x.sexe === "F" ? "Féminin" : x.sexe === "M" ? "Masculin" : "")}${champ("Date de naissance", x.date_naissance)}${champ("Déclaration sur l'honneur", on(x.declaration))}</dl>
       <div class="liens">
         ${x.telephone ? `<a class="btn sec" href="tel:${esc(x.telephone)}">Appeler</a>` : ""}
         ${(x.whatsapp || x.telephone) ? `<a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/${esc(String(x.whatsapp || x.telephone).replace(/\D/g, ""))}">WhatsApp</a>` : ""}
@@ -444,22 +448,16 @@ async function ouvrirFiche(id) {
       </div>
     </div>
 
-    <div class="bloc">
-      <h3>Formation & expérience</h3>
-      <dl class="grille">
-        ${champ("Niveau d'études", x.niveau_etudes)}${champ("Université / école", x.universite)}${champ("Cycle", x.cycle_etudes)}${champ("Champs d'études", x.champs_etudes)}${champ("Domaines connexes", x.domaines_connexes)}
-        ${champ("Années d'expérience", x.annees_experience)}${champ("Expérience générale", ouiNon(x.experience_generale))}${champ("Expérience terrain", ouiNon(x.experience_terrain))}${champ("Expérience crédit", ouiNon(x.experience_credit))}${champ("A déjà encadré une équipe", ouiNon(x.equipe_encadree))}${champ("Taille de l'équipe", x.equipe_taille)}${champ("Compétences & qualités", x.competences)}
-      </dl>
-      <div style="margin-top:14px">${qr("Expérience générale — détails", x.experience_generale_details)}${qr("Expérience terrain — entreprises", x.experience_terrain_details)}${qr("Expérience crédit — détails", x.experience_credit_details)}${qr("Supervision d'équipe", x.equipe_description)}</div>
-    </div>
+    ${section("Formation & expérience",
+      champ("Niveau d'études", x.niveau_etudes) + champ("Université / école", x.universite) + champ("Cycle", x.cycle_etudes) + champ("Champs d'études", x.champs_etudes) + champ("Domaines connexes", x.domaines_connexes)
+      + champ("Années d'expérience", x.annees_experience) + champ("Expérience générale", on(x.experience_generale)) + champ("Expérience terrain", on(x.experience_terrain)) + champ("Expérience crédit", on(x.experience_credit)) + champ("A déjà encadré une équipe", on(x.equipe_encadree)) + champ("Taille de l'équipe", x.equipe_taille) + champ("Compétences & qualités", x.competences),
+      qr("Expérience générale — détails", x.experience_generale_details) + qr("Expérience terrain — entreprises", x.experience_terrain_details) + qr("Expérience crédit — détails", x.experience_credit_details) + qr("Supervision d'équipe", x.equipe_description))}
 
     ${blocRep ? `<div class="bloc"><h3>Questions propres au poste</h3>${blocRep}</div>` : ""}
 
-    <div class="bloc">
-      <h3>Disponibilité & motivation</h3>
-      <dl class="grille">${champ("Ordinateur portable", ouiNon(x.ordinateur))}${champ("Internet à domicile", ouiNon(x.internet))}${champ("Électricité à domicile", ouiNon(x.electricite))}${champ("Disponible à temps plein", ouiNon(x.disponible))}${champ("Salaire souhaité", x.salaire_souhaite ? Number(x.salaire_souhaite).toLocaleString("fr-FR") + " G" : "")}${champ("Déclaration sur l'honneur", ouiNon(x.declaration))}</dl>
-      <div style="margin-top:14px">${qr("Autres activités", x.autres_activites)}${qr("Que savez-vous de Bwat Sekrèm ?", x.que_savez_vous)}${qr("Pourquoi ce poste ?", x.pourquoi_ce_poste)}${qr("Pourquoi vous ?", x.pourquoi_vous)}</div>
-    </div>
+    ${section("Disponibilité & motivation",
+      champ("Ordinateur portable", on(x.ordinateur)) + champ("Internet à domicile", on(x.internet)) + champ("Électricité à domicile", on(x.electricite)) + champ("Disponible à temps plein", on(x.disponible)) + champ("Salaire souhaité", x.salaire_souhaite ? Number(x.salaire_souhaite).toLocaleString("fr-FR") + " G" : ""),
+      qr("Autres activités", x.autres_activites) + qr("Que savez-vous de Bwat Sekrèm ?", x.que_savez_vous) + qr("Pourquoi ce poste ?", x.pourquoi_ce_poste) + qr("Pourquoi vous ?", x.pourquoi_vous))}
 
     <div class="bloc">
       <h3>Entretiens</h3>
