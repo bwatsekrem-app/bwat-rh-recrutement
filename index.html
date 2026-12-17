@@ -57,7 +57,8 @@ label.champ input:focus,label.champ select:focus,label.champ textarea:focus,.fil
 .visionneuse .barre{display:flex;align-items:center;gap:10px;padding:12px 16px;color:#fff}
 .visionneuse .barre .nomf{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .visionneuse .scene{flex:1;display:grid;place-items:center;padding:0 16px 16px;min-height:0}
-.visionneuse .scene img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.visionneuse .scene{overflow:hidden}
+.visionneuse .scene img{display:block;width:auto;height:auto;max-width:min(900px,100%);max-height:calc(100vh - 96px);object-fit:contain;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .visionneuse .scene iframe{width:min(1000px,100%);height:100%;border:0;border-radius:10px;background:#fff}
 .msg{font-size:14px;margin:10px 0 0;min-height:20px}
 .msg.err{color:var(--rouge)} .msg.ok{color:var(--vert-f)}
