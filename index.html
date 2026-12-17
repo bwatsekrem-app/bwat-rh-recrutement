@@ -58,8 +58,14 @@ label.champ input:focus,label.champ select:focus,label.champ textarea:focus,.fil
 .visionneuse .barre .nomf{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .visionneuse .scene{flex:1;display:grid;place-items:center;padding:0 16px 16px;min-height:0}
 .visionneuse .scene{overflow:hidden}
-.visionneuse .scene img{display:block;width:auto;height:auto;max-width:min(900px,100%);max-height:calc(100vh - 96px);object-fit:contain;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.visionneuse .scene>img{display:block;width:auto;height:auto;max-width:min(900px,100%);max-height:calc(100vh - 96px);object-fit:contain;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .visionneuse .scene iframe{width:min(1000px,100%);height:100%;border:0;border-radius:10px;background:#fff}
+.visionneuse .scene.scene-doc{display:block;overflow:auto;-webkit-overflow-scrolling:touch}
+.visionneuse .docx-zone{width:min(900px,100%);margin:0 auto;min-height:200px}
+.visionneuse .docx-zone .docx-wrapper{background:transparent!important;padding:0!important;display:flex;flex-direction:column;align-items:center;gap:16px}
+.visionneuse .docx-zone .docx-wrapper>section.docx{box-shadow:0 20px 60px rgba(0,0,0,.45);border-radius:6px;margin:0!important;max-width:100%}
+.visionneuse .doc-msg{width:min(520px,100%);margin:40px auto;background:#fff;color:#0f2b3d;border-radius:12px;padding:24px;text-align:center;line-height:1.5}
+.visionneuse .doc-msg .btn{margin-top:14px}
 .msg{font-size:14px;margin:10px 0 0;min-height:20px}
 .msg.err{color:var(--rouge)} .msg.ok{color:var(--vert-f)}
 
@@ -439,13 +445,34 @@ function taille(o) { return o > 1048576 ? (o / 1048576).toFixed(1).replace(".", 
 function nomTelechargement(x, t, d) { const base = `${x.code_reference || "candidature"} - ${x.nom_complet || ""} - ${t.titre}`.replace(/[\\/:*?"<>|]+/g, " ").trim(); const ext = (d.storage_path.split(".").pop() || "").toLowerCase(); return ext ? `${base}.${ext}` : base; }
 async function ouvrirVisionneuse(path, k, nom) {
   const u = await urlSignee(path); if (!u) return;
-  if (k === "word") { window.open(u, "_blank", "noopener"); return; }
   const v = document.createElement("div"); v.className = "visionneuse";
-  v.innerHTML = `<div class="barre"><span class="nomf">${esc(nom)}</span><a class="btn sec" href="${esc(u)}" target="_blank" rel="noopener">Nouvel onglet</a><button class="btn" data-fermer>Fermer</button></div><div class="scene">${k === "img" ? `<img src="${esc(u)}" alt="${esc(nom)}">` : `<iframe src="${esc(u)}" title="${esc(nom)}"></iframe>`}</div>`;
+  const corps = k === "img" ? `<img src="${esc(u)}" alt="${esc(nom)}">` : k === "pdf" ? `<iframe src="${esc(u)}" title="${esc(nom)}"></iframe>` : `<div class="docx-zone"><div class="doc-msg">Ouverture du document…</div></div>`;
+  v.innerHTML = `<div class="barre"><span class="nomf">${esc(nom)}</span><a class="btn sec" href="${esc(u)}" target="_blank" rel="noopener">${k === "word" ? "Télécharger" : "Nouvel onglet"}</a><button class="btn" data-fermer>Fermer</button></div><div class="scene${k === "word" ? " scene-doc" : ""}">${corps}</div>`;
+  if (k === "word") afficherWord(path, u, v.querySelector(".docx-zone"));
   const fermer = () => { v.remove(); document.removeEventListener("keydown", esc_); };
   const esc_ = (e) => { if (e.key === "Escape") fermer(); };
   v.addEventListener("click", (e) => { if (e.target === v || e.target.classList.contains("scene") || e.target.hasAttribute("data-fermer")) fermer(); });
   document.addEventListener("keydown", esc_); document.body.appendChild(v);
+}
+let _libsWord = null;
+function chargerScript(src) { return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("script")); document.head.appendChild(s); }); }
+function libsWord() {
+  if (!_libsWord) _libsWord = chargerScript("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js")
+    .then(() => chargerScript("https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js"))
+    .catch(e => { _libsWord = null; throw e; });
+  return _libsWord;
+}
+async function afficherWord(path, u, zone) {
+  const echec = (txt) => { zone.innerHTML = `<div class="doc-msg">${txt}<br><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Télécharger le fichier</a></div>`; };
+  if (!/\.docx$/i.test(path)) return echec("Ce format Word ancien (.doc) ne peut pas s'afficher directement ici. Téléchargez-le pour l'ouvrir.");
+  try {
+    const [rep] = await Promise.all([fetch(u), libsWord()]);
+    if (!rep.ok) throw new Error("http " + rep.status);
+    const blob = await rep.blob();
+    zone.innerHTML = "";
+    await window.docx.renderAsync(blob, zone, null, { className: "docx", inWrapper: true, ignoreLastRenderedPageBreak: true, experimental: true, useBase64URL: true, renderHeaders: true, renderFooters: true });
+    if (!zone.textContent.trim() && !zone.querySelector("img")) echec("Le document semble vide.");
+  } catch (e) { console.error(e); echec("Impossible d'afficher ce document ici."); }
 }
 async function telecharger(path, nom) {
   const { data } = await sb.storage.from("candidatures").createSignedUrl(path, 600, { download: nom });
