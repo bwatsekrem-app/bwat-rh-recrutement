@@ -338,13 +338,17 @@ $("#f-nouveau-mdp").addEventListener("submit", async e => {
   if (error) { m.className = "msg err"; m.textContent = error.message; return; }
   modeMotDePasse = false; history.replaceState(null, "", location.pathname); demarrer();
 });
-$("#b-deco").addEventListener("click", () => { viderCacheUrls(); sb.auth.signOut(); });
+$("#b-deco").addEventListener("click", () => { viderCacheUrls(); viderCachePhotos(); sb.auth.signOut(); });
 
 async function demarrer() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return montrerConnexion();
   // Lien d'invitation : l'utilisateur doit d'abord choisir son mot de passe
   if (/type=invite/.test(location.hash) || modeMotDePasse) return afficherNouveauMdp();
+  // Tout part en même temps : profil, postes, équipe et liste (la liste est protégée par RLS de toute façon).
+  const qP = sb.from("postes").select("id, titre, libelle_formulaire, actif").order("actif", { ascending: false }).order("titre").then(r => r);
+  const qE = sb.from("rh_utilisateurs").select("user_id, nom_complet").eq("actif", true).order("nom_complet").then(r => r);
+  const qListe = chargerListe();
   const { data: moi, error } = await sb.from("rh_utilisateurs").select("user_id, nom_complet, email, role").eq("user_id", session.user.id).maybeSingle();
   if (error) return erreur(error);
   if (!moi) { await sb.auth.signOut(); return montrerConnexion("Ce compte n'a pas accès à l'espace RH. Contactez l'administrateur."); }
@@ -352,13 +356,10 @@ async function demarrer() {
   $("#moi-nom").textContent = moi.nom_complet; $("#moi-role").textContent = ROLES[moi.role] || moi.role;
   document.body.classList.toggle("lecture-seule", moi.role === "direction");
   $("#ecran-connexion").classList.add("cache"); $("#ecran-app").classList.remove("cache");
-  const [p, eq] = await Promise.all([
-    sb.from("postes").select("id, titre, libelle_formulaire, actif").order("actif", { ascending: false }).order("titre"),
-    sb.from("rh_utilisateurs").select("user_id, nom_complet").eq("actif", true).order("nom_complet"),
-  ]);
+  const [p, eq] = await Promise.all([qP, qE]);
   etat.postes = p.data || []; etat.equipe = eq.data || [];
   $("#f-poste").innerHTML = '<option value="">Tous les postes</option>' + etat.postes.map(x => `<option value="${esc(x.titre)}">${esc(x.titre)}${x.actif ? "" : " (fermé)"}</option>`).join("");
-  await Promise.all([chargerCompteurs(), chargerListe()]);
+  await Promise.all([chargerCompteurs(), qListe]);
 }
 
 /* ================= Liste ================= */
@@ -413,7 +414,7 @@ async function chargerListe() {
       <td class="col-sec etoiles">${r.note_globale ? etoiles(r.note_globale) : ""}</td>
     </tr>`).join("") : `<tr><td colspan="5" class="vide">Aucune candidature ne correspond à ces critères.</td></tr>`;
   $("#liste").querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = () => ouvrirFiche(tr.dataset.id));
-  chargerPhotos(data.map(r => r.id));
+  chargerPhotos(data);
   const fin = Math.min(de + PAR_PAGE, etat.total);
   $("#total").textContent = etat.total ? `${de + 1}–${fin} sur ${etat.total} candidature${etat.total > 1 ? "s" : ""}` : "0 candidature";
   $("#b-prec").disabled = etat.page === 0; $("#b-suiv").disabled = fin >= etat.total;
@@ -441,14 +442,36 @@ function poserImage(el, url, path, avant) {
   if (avant) { el.src = url; el.onload = avant; el.onerror = async () => { const u = await urlSignee(path); if (u && el.src !== u) el.src = u; }; return; }
   img.src = url;
 }
-async function chargerPhotos(ids) {
-  if (!ids.length) return;
-  const { data } = await sb.from("candidatures").select("id, photo_path").in("id", ids);
-  const avec = (data || []).filter(x => x.photo_path);
-  await Promise.all(avec.map(async (x) => {
-    const el = document.querySelector(`[data-ava="${x.id}"]`); if (!el) return;
-    const url = await urlMiniature(x.photo_path); if (url) poserImage(el, url, x.photo_path);
-  }));
+// Miniatures : demandées directement (une seule requête par photo, 8 à la fois) puis gardées sur ce poste
+// dans le cache du navigateur. Les fichiers déposés ne changent jamais : à la visite suivante, elles s'affichent sans réseau.
+const CACHE_PHOTOS = "rh-miniatures-v2";
+let jetonAcces = null;
+async function jeton() { if (!jetonAcces) { const { data } = await sb.auth.getSession(); jetonAcces = data.session?.access_token || null; setTimeout(() => { jetonAcces = null; }, 5 * 60e3); } return jetonAcces; }
+const urlsObjets = new Map();
+async function blobMiniature(path, taille) {
+  const cle = `https://miniatures.local/${taille}/${encodeURIComponent(path)}`;
+  let cache = null; try { cache = await caches.open(CACHE_PHOTOS); const r = await cache.match(cle); if (r) return await r.blob(); } catch (_) {}
+  const t = await jeton(); if (!t) return null;
+  const url = `${SUPABASE_URL}/storage/v1/render/image/authenticated/candidatures/${path.split("/").map(encodeURIComponent).join("/")}?width=${taille}&height=${taille}&resize=cover&quality=72`;
+  const r = await fetch(url, { headers: { Authorization: "Bearer " + t, apikey: SUPABASE_CLE } });
+  if (!r.ok) return null;
+  const b = await r.blob();
+  try { if (cache) await cache.put(cle, new Response(b, { headers: { "Content-Type": b.type || "image/jpeg" } })); } catch (_) {}
+  return b;
+}
+async function urlMiniatureRapide(path, taille = 240) {
+  const k = path + "|" + taille; if (urlsObjets.has(k)) return urlsObjets.get(k);
+  try { const b = await blobMiniature(path, taille); if (b && b.size) { const u = URL.createObjectURL(b); urlsObjets.set(k, u); return u; } } catch (_) {}
+  return await urlMiniature(path, taille); // repli : lien signé
+}
+async function parLots(items, n, fn) { const file = items.slice(); await Promise.all(Array.from({ length: Math.min(n, file.length) }, async () => { while (file.length) await fn(file.shift()); })); }
+function viderCachePhotos() { try { caches.delete(CACHE_PHOTOS); } catch (_) {} urlsObjets.clear(); jetonAcces = null; }
+async function chargerPhotos(lignes) {
+  const avec = (lignes || []).filter(x => x.photo_path);
+  await parLots(avec, 8, async (x) => {
+    const el = document.querySelector(`[data-ava="${x.id}"]`); if (!el || el.querySelector("img")) return;
+    const url = await urlMiniatureRapide(x.photo_path); if (url) poserImage(el, url, x.photo_path);
+  });
 }
 let minuterie;
 $("#f-texte").addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => { etat.page = 0; chargerListe(); }, 300); });
